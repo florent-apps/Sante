@@ -665,7 +665,8 @@ const MONTRE='2026-12-26',hsLire=l=>{const P={},K={},G={}
   return[['pas','pa',P],['kg','ka',K],['mg','ga',G]]}
 let hsT=0
 const sante=async()=>{if(Date.now()-hsT<3e5)return;let r;try{r=await syGet('&f=sante&d='+(SY.hs||0))}catch(e){return}   // ancien script : rien à lire
-  hsT=Date.now();const l=(r.l||[]).sort((a,b)=>a.m-b.m);for(const[c,a,V]of hsLire(l))for(const j in V){if(j>now())continue;const d=day(j);if(d[a]===V[j]||d[c]&&d[c]!==d[a])continue;const n=structuredClone(d);n.e??=[];n.c??={};n[c]=n[a]=V[j];docs['d_'+j]=n;M['d_'+j]=Date.now();delete X['d_'+j]}
+  hsT=Date.now();const l=(r.l||[]).sort((a,b)=>a.m-b.m);for(const[c,a,V]of hsLire(l))for(const j in V){if(j>now())continue;const d=day(j);if(d[a]===V[j]||d[c]&&d[c]!==d[a]||c==='pas'&&j>=MONTRE&&V[j]<(d[a]||0))continue;   // la montre efface la veille de Santé Connect : un total du jour ne redescend jamais
+    const n=structuredClone(d);n.e??=[];n.c??={};n[c]=n[a]=V[j];docs['d_'+j]=n;M['d_'+j]=Date.now();delete X['d_'+j]}
   if(l.length)SY.hs=l.at(-1).m}
 const sync=async()=>{if(EMB||!SY.url||!SY.key||SY.busy)return;SY.busy=true;try{merge((await syGet('&f=data')).data||{});await lots();await sante();const r=await(await fetch(SY.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:SY.key,f:'data',data:{app:KEY,v:1,docs,m:M,x:X}})})).json();if(!r.ok)throw new Error('Envoi refusé');SY.err='';SY.last=Date.now()}catch(e){SY.err='Synchro impossible : '+e.message}SY.busy=false;sySave();persist();if($('#bk').hidden)draw()}
 /* notifications : le téléphone s'abonne, le script du Drive envoie. Refait au démarrage si l'abonnement a changé. */
